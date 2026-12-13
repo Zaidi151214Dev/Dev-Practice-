@@ -1,4 +1,5 @@
-name: Create Azure Resource Group and Storage Account
+
+name: Deploy Azure using Service Principal
 
 on:
   workflow_dispatch:
@@ -7,7 +8,6 @@ on:
       - main
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
@@ -15,33 +15,30 @@ jobs:
     name: Deploy with Terraform
     runs-on: ubuntu-latest
 
-    # AzureRM provider v4 needs the subscription ID explicitly.
     env:
-      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
-      - name: Sign in to Azure using OIDC
+      - name: Login to Azure using Service Principal
         uses: azure/login@v3
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          creds: '{"clientId":"${{ secrets.ARM_CLIENT_ID }}","clientSecret":"${{ secrets.ARM_CLIENT_SECRET }}","subscriptionId":"${{ secrets.ARM_SUBSCRIPTION_ID }}","tenantId":"${{ secrets.ARM_TENANT_ID }}"}'
 
-      - name: Show Azure account
+      - name: Verify Azure Login
         run: az account show --output table
 
-      - name: Set up Terraform
+      - name: Setup Terraform
         uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.17.3"
 
-      - name: Terraform format check
+      - name: Terraform Format
         run: terraform fmt -check -recursive
 
-      - name: Terraform initialize
+      - name: Terraform Initialize
         run: |
           terraform init -input=false \
             -backend-config="resource_group_name=${{ vars.TF_STATE_RESOURCE_GROUP }}" \
@@ -51,11 +48,11 @@ jobs:
             -backend-config="use_cli=true" \
             -backend-config="use_azuread_auth=true"
 
-      - name: Terraform validate
+      - name: Terraform Validate
         run: terraform validate
 
-      - name: Terraform plan
+      - name: Terraform Plan
         run: terraform plan -input=false -out=tfplan
 
-      - name: Terraform apply
+      - name: Terraform Apply
         run: terraform apply -input=false -auto-approve tfplan
