@@ -1,3 +1,4 @@
+
 variable "resource_group_name" {
   description = "Name of the resource group to create."
   type        = string
@@ -11,8 +12,7 @@ variable "location" {
 }
 
 variable "storage_account_name" {
-  description = "Lowercase letters/numbers only; storage account names must be globally unique."
+  description = "Globally unique Storage Account name."
   type        = string
   default     = "sundaytestpractice123"
 }
-
